@@ -22,3 +22,15 @@
 .article-read-more{display:inline-flex;align-items:center;gap:5px;margin-top:2px;font-size:12px;font-weight:600;color:var(--blue)}.article-read-more>.icon{width:14px;height:14px}
 @media(max-width:760px){.path-card,.book-card{flex-direction:row}.path-grid,.book-grid{grid-template-columns:1fr}}
 @media(max-width:460px){.resource-symbol{width:36px;height:36px;flex-basis:36px;border-radius:10px}.resource-symbol>.icon{width:21px;height:21px}.knowledge-page .feature-card{grid-template-columns:minmax(0,1fr) 36px}}
+
+/* Explicit Qur’an and Hadith passages, rendered only when an editor marks them. */
+.reading-body>p{margin:0 0 1.2em;color:#385f83;line-height:1.95}
+.reading-content .scripture-quote{margin:1.6rem 0;padding:1.25rem 1.45rem;border:1px solid #c9deee;border-inline-start:4px solid #2478ad;border-radius:16px;background:linear-gradient(135deg,#f0f8fe,#fff 82%);box-shadow:inset 0 1px #fff,0 8px 22px #17456b0d}
+.reading-content .scripture-hadith{border-color:#d2e4e2;border-inline-start-color:#4c8983;background:linear-gradient(135deg,#f1faf8,#fff 82%)}
+.scripture-quote-label{display:flex;align-items:center;gap:8px;margin-bottom:.7rem;color:#176b9c;font-size:.74rem;font-weight:700;letter-spacing:.04em}
+.scripture-hadith .scripture-quote-label{color:#3f7975}
+.scripture-quote-label .icon{flex:none}
+.reading-content .scripture-text{margin:0;color:#173c5f;font-size:1.12rem;font-weight:600;line-height:2.05;white-space:pre-wrap;overflow-wrap:anywhere}
+.scripture-reference{display:block;margin-top:.75rem;color:#587a98;font-size:.78rem;font-style:normal;line-height:1.7}
+[dir=rtl] .reading-content .scripture-text:lang(ar){font-family:Tahoma,Arial,sans-serif;font-size:1.28rem;line-height:2.2}
+@media(max-width:600px){.reading-content .scripture-quote{padding:1rem 1.05rem;margin:1.2rem 0}.reading-content .scripture-text{font-size:1rem}[dir=rtl] .reading-content .scripture-text:lang(ar){font-size:1.15rem}}

@@ -4,7 +4,10 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"html"
+	"html/template"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -28,6 +31,93 @@ type catalogSection struct {
 	Heading localizedText
 	Body    localizedText
 }
+
+var scriptureQuoteStart = regexp.MustCompile(`(?i)\[\[(QURAN|HADITH)(?:\|([^\]\r\n]*))?\]\]`)
+var scriptureQuoteClose = regexp.MustCompile(`(?i)\[\[/(?:QURAN|HADITH)\]\]`)
+var scriptureParagraphBreak = regexp.MustCompile(`\n[ \t]*\n+`)
+
+// RenderBody turns explicit [[QURAN|reference]]...[[/QURAN]] and
+// [[HADITH|reference]]...[[/HADITH]] markers into styled quote cards. All
+// author-provided text is escaped before the result is marked safe for templates.
+func (s catalogSection) RenderBody(lang string) template.HTML {
+	text := strings.ReplaceAll(s.Body.In(lang), "\r\n", "\n")
+	var out strings.Builder
+	appendParagraphs := func(value string) {
+		for _, paragraph := range scriptureParagraphBreak.Split(strings.TrimSpace(value), -1) {
+			paragraph = strings.TrimSpace(paragraph)
+			if paragraph == "" {
+				continue
+			}
+			out.WriteString(`<p>`)
+			out.WriteString(strings.ReplaceAll(html.EscapeString(paragraph), "\n", "<br>"))
+			out.WriteString(`</p>`)
+		}
+	}
+
+	position := 0
+	for position < len(text) {
+		match := scriptureQuoteStart.FindStringSubmatchIndex(text[position:])
+		if match == nil {
+			appendParagraphs(text[position:])
+			break
+		}
+		start, end := position+match[0], position+match[1]
+		appendParagraphs(text[position:start])
+		kind := strings.ToUpper(text[position+match[2] : position+match[3]])
+		reference := ""
+		if match[4] >= 0 {
+			reference = strings.TrimSpace(text[position+match[4] : position+match[5]])
+		}
+		closeToken := "[[/" + kind + "]]"
+		rest := text[end:]
+		closeAt := strings.Index(rest, closeToken)
+		if closeAt < 0 {
+			appendParagraphs(text[start:])
+			break
+		}
+		quote := strings.TrimSpace(rest[:closeAt])
+		if quote == "" {
+			appendParagraphs(text[start : end+closeAt+len(closeToken)])
+		} else {
+			label := "Qur’an verse"
+			class := "quran"
+			if kind == "HADITH" {
+				label, class = "Hadith", "hadith"
+			}
+			if lang == "ar" {
+				label = "آية من القرآن الكريم"
+				if kind == "HADITH" {
+					label = "حديث نبوي"
+				}
+			}
+			out.WriteString(`<blockquote class="scripture-quote scripture-` + class + `" dir="auto"><div class="scripture-quote-label"><svg class="icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="/static/icons.svg#book-open"></use></svg><span>`)
+			out.WriteString(html.EscapeString(label))
+			out.WriteString(`</span></div><p class="scripture-text" dir="auto" lang="`)
+			if lang == "ar" {
+				out.WriteString("ar")
+			} else {
+				out.WriteString("en")
+			}
+			out.WriteString(`">`)
+			out.WriteString(strings.ReplaceAll(html.EscapeString(quote), "\n", "<br>"))
+			out.WriteString(`</p>`)
+			if reference != "" {
+				out.WriteString(`<cite class="scripture-reference" dir="auto">`)
+				out.WriteString(html.EscapeString(reference))
+				out.WriteString(`</cite>`)
+			}
+			out.WriteString(`</blockquote>`)
+		}
+		position = end + closeAt + len(closeToken)
+	}
+	return template.HTML(out.String())
+}
+
+func plainScriptureText(value string) string {
+	value = scriptureQuoteStart.ReplaceAllString(value, "")
+	return strings.TrimSpace(scriptureQuoteClose.ReplaceAllString(value, ""))
+}
+
 type catalogStep struct {
 	Title localizedText
 	Body  localizedText

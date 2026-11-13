@@ -31,6 +31,26 @@ if (editor) {
   kind?.addEventListener('change', refresh);
   editor.addEventListener('change', refresh);
   editor.addEventListener('click', event => {
+    const quoteButton = event.target.closest('[data-scripture-kind]');
+    if (quoteButton) {
+      const textarea = quoteButton.closest('[data-lang]')?.querySelector('textarea[name^="body_"]');
+      if (!textarea) return;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const selected = textarea.value.slice(start, end);
+      if (start === end || !selected.trim()) {
+        window.alert(quoteButton.dataset.selectMessage);
+        textarea.focus();
+        return;
+      }
+      const reference = window.prompt(quoteButton.dataset.referencePrompt, '');
+      if (reference === null) return;
+      const kind = quoteButton.dataset.scriptureKind;
+      const safeReference = reference.replaceAll(']', ' ').replaceAll(String.fromCharCode(10), ' ').replaceAll(String.fromCharCode(13), ' ').trim();
+      textarea.setRangeText(`[[${kind}|${safeReference}]]${selected}[[/${kind}]]`, start, end, 'end');
+      textarea.focus();
+      return;
+    }
     const add = event.target.closest('[data-add]');
     const remove = event.target.closest('[data-remove]');
     if (add) {

@@ -95,3 +95,26 @@ func TestCatalogIntegrity(t *testing.T) {
 		}
 	}
 }
+
+func TestScriptureQuoteRenderingIsLocalizedAndEscaped(t *testing.T) {
+	section := catalogSection{Body: localizedText{
+		EN: "Before.\n\n[[QURAN|Al-Baqarah 2:255]]Allah <script>alert(1)</script>[[/QURAN]]\n\n[[HADITH|Sahih al-Bukhari 5999]]A hadith text[[/HADITH]]",
+		AR: "قبل ذلك.\n\n[[QURAN|البقرة: ٢٥٥]]آية قرآنية[[/QURAN]]",
+	}}
+	en := string(section.RenderBody("en"))
+	for _, expected := range []string{`<p>Before.</p>`, `class="scripture-quote scripture-quran"`, `Qur’an verse`, `Al-Baqarah 2:255`, `class="scripture-quote scripture-hadith"`, `Sahih al-Bukhari 5999`, `&lt;script&gt;alert(1)&lt;/script&gt;`} {
+		if !strings.Contains(en, expected) {
+			t.Errorf("English quote rendering missing %q: %s", expected, en)
+		}
+	}
+	if strings.Contains(en, `<script>`) {
+		t.Fatal("author content was rendered as HTML")
+	}
+	ar := string(section.RenderBody("ar"))
+	if !strings.Contains(ar, "آية من القرآن الكريم") || !strings.Contains(ar, `lang="ar"`) || !strings.Contains(ar, "البقرة: ٢٥٥") {
+		t.Errorf("Arabic quote rendering was not localized: %s", ar)
+	}
+	if strings.Contains(plainScriptureText(section.Body.EN), "[[") {
+		t.Fatal("SEO plain text retained scripture marker syntax")
+	}
+}

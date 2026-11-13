@@ -20,6 +20,12 @@ func TestSimplePublishingLanguages(t *testing.T) {
 	f := &forumClient{c: c, cookies: map[string]*http.Cookie{}}
 	f.request("GET", "/community/login", nil)
 	f.request("POST", "/community/login", url.Values{"username": {"owner"}, "password": {"owner-password-12345"}})
+	editPage := f.request("GET", "/community/admin?tab=articles&new=1", nil)
+	for _, control := range []string{`data-scripture-kind="QURAN"`, `data-scripture-kind="HADITH"`, "آية قرآنية", "حديث نبوي"} {
+		if !strings.Contains(editPage.Body.String(), control) {
+			t.Fatalf("admin editor is missing scripture control %q", control)
+		}
+	}
 	v := url.Values{"action": {"content-save"}, "tab": {"articles"}, "kind": {"article"}, "topic": {"aqeedah"}, "language": {"ar"}, "title_ar": {"علم"}, "heading_en": {""}, "body_ar": {"محتوى عربي فقط"}}
 	w := f.request("POST", "/community/admin?tab=articles&new=1", v)
 	if w.Code != 303 {

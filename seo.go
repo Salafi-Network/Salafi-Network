@@ -59,7 +59,7 @@ func catalogSEO(p catalogPage, r *http.Request) seoMetadata {
 		if s.Description == "" {
 			for _, section := range p.Selected.Sections {
 				if section.Body.In(p.Lang) != "" {
-					s.Description = excerpt(section.Body.In(p.Lang))
+					s.Description = excerpt(plainScriptureText(section.Body.In(p.Lang)))
 					break
 				}
 			}
