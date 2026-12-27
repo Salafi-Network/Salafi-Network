@@ -2,30 +2,42 @@ const editor = document.querySelector('[data-content-editor]');
 if (editor) {
   const language = editor.querySelector('[data-language]');
   const kind = editor.querySelector('[data-kind]');
+  const sectionField = editor.querySelector('.content-sections fieldset');
+  const stepField = editor.querySelector('.content-steps fieldset');
   const templates = {
-    section: editor.querySelector('.content-sections fieldset').cloneNode(true),
-    step: editor.querySelector('.content-steps fieldset').cloneNode(true)
+    section: sectionField ? sectionField.cloneNode(true) : null,
+    step: stepField ? stepField.cloneNode(true) : null
   };
-  const resourceOptions = Array.from(templates.step.querySelector('[name="step_href"]').options, option => option.cloneNode(true));
+  const resourceOptions = templates.step
+    ? Array.from(templates.step.querySelector('[name="step_href"]').options, option => option.cloneNode(true))
+    : [];
   function refresh() {
     editor.querySelectorAll('[data-lang]').forEach(block => block.hidden = language.value !== 'both' && block.dataset.lang !== language.value);
-    ['en', 'ar'].forEach(lang => editor.querySelector('[name="title_' + lang + '"]').required = language.value === 'both' || language.value === lang);
-    editor.querySelector('[data-path-fields]').hidden = !kind || kind.value !== 'path';
-    editor.querySelector('[data-article-fields]').hidden = kind?.value === 'path';
-    editor.querySelector('[data-beginner-option]').hidden = kind?.value === 'path';
-    const resourceRows = Array.from(editor.querySelectorAll('.path-resource-editor'));
-    const selectedResources = new Set(resourceRows.map(row => row.querySelector('[name="step_href"]').value).filter(Boolean));
-    resourceRows.forEach(row => {
-      const picker = row.querySelector('[name="step_href"]');
-      const current = picker.value;
-      picker.replaceChildren(...resourceOptions
-        .filter(option => !option.value || option.value === current || !selectedResources.has(option.value))
-        .map(option => option.cloneNode(true)));
-      picker.value = current;
-      row.querySelector('[data-intro-fields]').hidden = !!row.querySelector('[name="step_href"]').value;
-      row.querySelector('[data-move="up"]').disabled = !row.previousElementSibling;
-      row.querySelector('[data-move="down"]').disabled = !row.nextElementSibling;
+    ['en', 'ar'].forEach(lang => {
+      const input = editor.querySelector('[name="title_' + lang + '"]');
+      if (input) input.required = language.value === 'both' || language.value === lang;
     });
+    const pathFields = editor.querySelector('[data-path-fields]');
+    if (pathFields) pathFields.hidden = !kind || kind.value !== 'path';
+    const articleFields = editor.querySelector('[data-article-fields]');
+    if (articleFields) articleFields.hidden = kind?.value === 'path';
+    const beginnerOption = editor.querySelector('[data-beginner-option]');
+    if (beginnerOption) beginnerOption.hidden = kind?.value === 'path';
+    if (templates.step) {
+      const resourceRows = Array.from(editor.querySelectorAll('.path-resource-editor'));
+      const selectedResources = new Set(resourceRows.map(row => row.querySelector('[name="step_href"]').value).filter(Boolean));
+      resourceRows.forEach(row => {
+        const picker = row.querySelector('[name="step_href"]');
+        const current = picker.value;
+        picker.replaceChildren(...resourceOptions
+          .filter(option => !option.value || option.value === current || !selectedResources.has(option.value))
+          .map(option => option.cloneNode(true)));
+        picker.value = current;
+        row.querySelector('[data-intro-fields]').hidden = !!row.querySelector('[name="step_href"]').value;
+        row.querySelector('[data-move="up"]').disabled = !row.previousElementSibling;
+        row.querySelector('[data-move="down"]').disabled = !row.nextElementSibling;
+      });
+    }
   }
   language.addEventListener('change', refresh);
   kind?.addEventListener('change', refresh);
@@ -55,6 +67,7 @@ if (editor) {
     const remove = event.target.closest('[data-remove]');
     if (add) {
       const name = add.dataset.add;
+      if (!templates[name]) return;
       const field = templates[name].cloneNode(true);
       field.querySelectorAll('input,textarea,select').forEach(input => input.value = '');
       editor.querySelector(name === 'step' ? '.content-steps' : '.content-sections').append(field);

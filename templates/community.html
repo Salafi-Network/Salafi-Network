@@ -1,7 +1,8 @@
-{{define "community.html"}}<!doctype html><html lang="{{.Lang}}" dir="{{.Dir}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.SEO.Title}}</title><link rel="stylesheet" href="/static/community.css?v=8"><link rel="icon" href="/static/favicon.svg"><link rel="stylesheet" href="/static/icons.css?v=1"><link rel="stylesheet" href="/static/members.css?v=3">{{template "seo-head" .SEO}}</head><body>
-<header><a class="brand" href="/{{.Lang}}/"><b>SN</b> <span dir="ltr">Salafi Network</span></a><nav aria-label="{{tr "Main navigation"}}"><a href="/{{.Lang}}/"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#house"></use></svg> {{tr "Home"}}</a><a class="active" href="/community"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#messages-square"></use></svg> {{tr "Forum"}}</a><a href="/{{.Lang}}/articles"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#file-text"></use></svg> {{tr "Articles"}}</a><a href="/{{.Lang}}/learn"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#book-open"></use></svg> {{tr "Learning"}}</a></nav><form class="header-search" action="/community"><input aria-label="{{tr "Search discussions"}}" name="q" placeholder="{{tr "Search discussions\u2026"}}"></form><a class="forum-language" href="{{.SwitchLanguage}}">{{if .Arabic}}English{{else}}العربية{{end}}</a><div class="account">{{if .User}}{{if .User.Admin}}<a href="/community/admin"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#settings"></use></svg> {{tr "Manage"}}</a>{{end}}<a class="profile-link" href="/community/u/{{.User.Name}}">@{{.User.Name}}</a><form action="/community/logout" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="quiet">{{tr "Log out"}}</button></form>{{else}}<a href="/community/login">{{tr "Log in"}}</a><a class="button" href="/community/register">{{tr "Sign up"}}</a>{{end}}</div></header><main>
+{{define "community.html"}}<!doctype html><html lang="{{.Lang}}" dir="{{.Dir}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.SEO.Title}}</title><link rel="stylesheet" href="/static/community.css?v=8"><link rel="icon" href="/static/favicon.svg"><link rel="stylesheet" href="/static/icons.css?v=1"><link rel="stylesheet" href="/static/members.css?v=4">{{template "seo-head" .SEO}}</head><body>
+<header><a class="brand" href="/{{.Lang}}/"><b>SN</b> <span dir="ltr">Salafi Network</span></a><nav aria-label="{{tr "Main navigation"}}"><a href="/{{.Lang}}/"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#house"></use></svg> {{tr "Home"}}</a><a class="active" href="/community"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#messages-square"></use></svg> {{tr "Forum"}}</a><a href="/{{.Lang}}/articles"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#file-text"></use></svg> {{tr "Articles"}}</a><a href="/{{.Lang}}/learn"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#book-open"></use></svg> {{tr "Learning"}}</a></nav><form class="header-search" action="/community"><input aria-label="{{tr "Search discussions"}}" name="q" placeholder="{{tr "Search discussions\u2026"}}"></form><a class="forum-language" href="{{.SwitchLanguage}}">{{if .Arabic}}English{{else}}العربية{{end}}</a><div class="account">{{if .User}}{{if .User.Admin}}<a href="/community/admin"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#settings"></use></svg> {{tr "Manage"}}</a>{{end}}<a href="/community/contributions"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#pencil"></use></svg> {{tr "Contribute"}}</a><a class="profile-link" href="/community/u/{{.User.Name}}">@{{.User.Name}}</a><form action="/community/logout" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="quiet">{{tr "Log out"}}</button></form>{{else}}<a href="/community/login">{{tr "Log in"}}</a><a class="button" href="/community/register">{{tr "Sign up"}}</a>{{end}}</div></header><main>
 {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
 {{if .Profile.ID}}{{template "profile" .}}
+{{else if eq .View "/contributions"}}{{template "contributions" .}}
 {{else if eq .View "/admin"}}{{template "admin" .}}
 {{else if or (eq .View "/login") (eq .View "/register")}}
 <section class="panel auth"><p class="eyebrow">{{tr "A PLACE TO BELONG"}}</p><h1>{{if eq .View "/register"}}{{tr "Welcome to the community."}}{{else}}{{tr "Welcome back."}}{{end}}</h1><p class="muted">{{if eq .View "/register"}}{{tr "Choose a username and password. No email is needed for this preview."}}{{else}}{{tr "Sign in with your Salafi Network community account."}}{{end}}</p><form method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>{{tr "Username"}}<input name="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username"></label><label>{{tr "Password"}}<input name="password" type="password" required minlength="12" maxlength="72" autocomplete="{{if eq .View "/register"}}new-password{{else}}current-password{{end}}"></label><small>{{tr "At least 12 characters. Keep your password safe; recovery is not available yet."}}</small><button>{{if eq .View "/register"}}{{tr "Create account"}}{{else}}{{tr "Log in"}}{{end}}</button></form></section>
@@ -27,3 +28,96 @@
 
 {{define "categories"}}<aside class="panel categories"><details open><summary><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#messages-square"></use></svg> {{tr "Categories"}}</summary><div class="category-list"><a class="category {{if and (eq .CategoryID 0) (not .Topic.ID)}}selected{{end}}" href="/community"><span class="category-icon"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#messages-square"></use></svg></span>{{tr "All discussions"}}<span class="category-count">{{.TotalTopics}}</span></a>{{range .Categories}}<a class="category {{if or (eq $.CategoryID .ID) (eq $.Topic.Category .Name)}}selected{{end}}" href="/community?category={{.ID}}"><span class="category-icon"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#folder"></use></svg></span><span>{{tr .Name}}</span><span class="category-count">{{.Count}}</span></a>{{end}}</div></details></aside>{{end}}
 {{define "guidelines"}}<section class="panel rail-card" id="guidelines"><h2><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#shield-check"></use></svg> {{tr "Community guidelines"}}</h2><ul class="guidelines"><li><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#check"></use></svg>{{tr "Be respectful and kind"}}</li><li><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#check"></use></svg>{{tr "Stay on topic"}}</li><li><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#check"></use></svg>{{tr "Provide beneficial and reliable information"}}</li><li><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#check"></use></svg>{{tr "Avoid disputes and arguments"}}</li><li><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#check"></use></svg>{{tr "Respect other members\u2019 privacy"}}</li></ul><details><summary>{{tr "Read the full guidelines"}}</summary><p>{{tr "Discuss ideas with care, cite sources when sharing knowledge, and keep personal information private. Avoid insults, spam, and content unrelated to the discussion."}}</p></details></section>{{end}}
+
+{{define "contributions"}}
+<div class="admin-workspace contribution-workspace">
+{{if not .User}}
+<section class="panel editor auth"><h1>{{tr "Sign in to contribute"}}</h1><p class="muted">{{tr "Sign in to submit an article for review."}}</p><a class="button" href="/community/login?next=contributions">{{tr "Log in"}}</a></section>
+{{else if .EditorMode}}
+<section class="panel editor simple-editor">
+<a href="/community/contributions"><svg class="icon directional" width="20" height="20" aria-hidden="true" focusable="false"><use href="/static/icons.svg#arrow-left"></use></svg> {{tr "Back to my contributions"}}</a>
+<h2>{{if eq .EditorMode "edit"}}{{tr "Edit your article"}}{{else}}{{tr "Submit an article"}}{{end}}</h2>
+<p class="muted">{{tr "Write your article in English, Arabic, or both. An administrator will review it before it appears in the library."}}</p>
+<form method="post" action="/community/contributions" data-content-editor>
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="hidden" name="action" value="submission-save">
+<input type="hidden" name="id" value="{{if .SubmissionID}}{{.SubmissionID}}{{end}}">
+<div class="editor-options">
+<label>{{tr "Writing language"}}<select name="language" data-language><option value="en" {{if eq .ContentLanguage "en"}}selected{{end}}>{{tr "English"}}</option><option value="ar" {{if eq .ContentLanguage "ar"}}selected{{end}}>العربية</option><option value="both" {{if eq .ContentLanguage "both"}}selected{{end}}>{{tr "English"}} + العربية</option></select></label>
+<label>{{tr "Category"}}<select name="topic">{{range .LibraryTopics}}<option value="{{.Slug}}" {{if eq $.Editor.Topic .Slug}}selected{{end}}>{{.Label.EN}} · {{.Label.AR}}</option>{{end}}</select></label>
+</div>
+<p class="language-note">{{tr "English content appears in the English library; Arabic content appears in the Arabic library. An administrator can add a translation before publishing."}}</p>
+<div data-lang="en">
+<label>{{tr "Title"}}<input name="title_en" value="{{.Editor.Title.EN}}" maxlength="200" placeholder="{{tr "Give your article a title"}}"></label>
+<label>{{tr "Short description (optional)"}}<textarea name="summary_en" rows="2">{{.Editor.Summary.EN}}</textarea></label>
+<label>{{tr "SEO meta description (optional)"}}<textarea name="meta_description_en" rows="2" maxlength="200">{{.Editor.MetaDescription.EN}}</textarea></label>
+<small>{{tr "Shown in search results. Leave blank to use the short description."}}</small>
+</div>
+<div data-lang="ar" dir="rtl">
+<label>العنوان<input name="title_ar" value="{{.Editor.Title.AR}}" maxlength="200" placeholder="اكتب عنوان المقالة"></label>
+<label>وصف مختصر (اختياري)<textarea name="summary_ar" rows="2">{{.Editor.Summary.AR}}</textarea></label>
+<label>وصف ميتا لمحركات البحث (اختياري)<textarea name="meta_description_ar" rows="2" maxlength="200">{{.Editor.MetaDescription.AR}}</textarea></label>
+<small>يظهر هذا الوصف في نتائج البحث. اتركه فارغًا لاستخدام الوصف المختصر.</small>
+</div>
+<div data-article-fields>
+<div class="content-sections">{{range .Editor.Sections}}
+<fieldset><legend>{{tr "Content"}}</legend>
+<div data-lang="en">
+<label>{{tr "Section heading (optional)"}}<input name="heading_en" value="{{.Heading.EN}}"></label>
+<label>{{tr "Text"}}<textarea name="body_en" rows="10" placeholder="{{tr "Write your article here…"}}">{{.Body.EN}}</textarea></label>
+<div class="quote-tools" role="group" aria-label="{{tr "Mark a selected passage"}}">
+<span class="quote-tools-label">{{tr "Select a passage, then choose its type:"}}</span>
+<button type="button" class="quiet" data-scripture-kind="QURAN" data-reference-prompt="{{tr "Add the surah and verse reference (optional):"}}" data-select-message="{{tr "Select the Qur’an verse in the text first."}}">{{tr "Qur’an verse"}}</button>
+<button type="button" class="quiet" data-scripture-kind="HADITH" data-reference-prompt="{{tr "Add the hadith source and number (optional):"}}" data-select-message="{{tr "Select the Hadith in the text first."}}">{{tr "Hadith"}}</button>
+</div>
+</div>
+<div data-lang="ar" dir="rtl">
+<label>عنوان فرعي (اختياري)<input name="heading_ar" value="{{.Heading.AR}}"></label>
+<label>النص<textarea name="body_ar" rows="10" placeholder="اكتب المحتوى هنا…">{{.Body.AR}}</textarea></label>
+<div class="quote-tools" role="group" aria-label="تمييز نص شرعي">
+<span class="quote-tools-label">حدد النص ثم اختر نوعه:</span>
+<button type="button" class="quiet" data-scripture-kind="QURAN" data-reference-prompt="أدخل اسم السورة ورقم الآية (اختياري):" data-select-message="حدد نص الآية في المقال أولًا.">آية قرآنية</button>
+<button type="button" class="quiet" data-scripture-kind="HADITH" data-reference-prompt="أدخل مصدر الحديث ورقمه (اختياري):" data-select-message="حدد نص الحديث في المقال أولًا.">حديث نبوي</button>
+</div>
+</div>
+<button type="button" class="quiet" data-remove>{{tr "Remove section"}}</button>
+</fieldset>{{end}}</div>
+<button type="button" class="quiet" data-add="section">{{tr "Add another section"}}</button>
+</div>
+<section class="editor-author">
+<h3>{{tr "Author"}}</h3>
+<label>{{tr "Author name (optional)"}}<input name="author" value="{{.Editor.Author}}" placeholder="{{tr "Leave blank to use your username"}}"></label>
+</section>
+<details class="editor-extras">
+<summary>{{tr "Optional details"}}</summary>
+<label>{{tr "External source link (optional)"}}<input name="source" type="url" value="{{.Editor.Source}}" placeholder="https://..."></label>
+<small>{{tr "Only if you want to link to an external book or website. This is not your article’s address."}}</small>
+</details>
+<div class="editor-footer"><button>{{if eq .EditorMode "edit"}}{{tr "Resubmit for review"}}{{else}}{{tr "Submit for review"}}{{end}}</button><a href="/community/contributions">{{tr "Cancel"}}</a></div>
+</form>
+</section>
+<script src="/static/admin-content.js?v=5" defer></script>
+{{else}}
+<section class="admin-heading"><p class="eyebrow">{{tr "COMMUNITY CONTRIBUTIONS"}}</p><h1>{{tr "My contributions"}}</h1><p class="muted">{{tr "Your submitted articles appear here with their review status."}}</p></section>
+{{if .Saved}}<p class="admin-success" role="status">{{tr "Saved. Your article is waiting for admin review."}}</p>{{end}}
+<section class="panel editor">
+<div class="admin-toolbar"><div><h2>{{tr "Submitted articles"}}</h2><p class="muted">{{tr "You can edit or withdraw submissions until an administrator publishes them."}}</p></div><a class="button" href="/community/contributions?new=1">{{tr "Submit a new article"}}</a></div>
+<div class="content-list">{{range .Submissions}}
+<article class="content-list-row contribution-row">
+<div>
+<h3 dir="auto">{{.Title}}</h3>
+<p class="muted">{{.Item.Languages}} · {{tr "Submitted"}} {{.Created}}{{if and .Updated (ne .Updated .Created)}} · {{tr "Updated"}} {{.Updated}}{{end}}</p>
+<p><span class="tag contribution-status status-{{.Status}}">{{tr .StatusLabel}}</span></p>
+{{if .AdminNote}}<div class="admin-note"><strong>{{tr "Admin note"}}:</strong> {{.AdminNote}}</div>{{end}}
+</div>
+<div class="content-actions">
+{{if .Editable}}<a class="button quiet" href="/community/contributions?edit={{.ID}}">{{tr "Edit"}}</a>{{end}}
+{{if .PublishedSlug}}<a class="button quiet" href="{{.PublicURL}}">{{tr "View article"}}</a>{{end}}
+{{if .Deletable}}<details class="delete-menu"><summary>{{tr "Delete"}}</summary><form method="post" action="/community/contributions"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="submission-delete"><input type="hidden" name="id" value="{{.ID}}"><p>{{tr "Permanently delete this submission?"}}</p><label><input type="checkbox" name="confirm" value="yes" required> {{tr "Yes, delete this submission"}}</label><button class="danger">{{tr "Delete permanently"}}</button></form></details>{{end}}
+</div>
+</article>
+{{else}}<div class="empty"><h2>{{tr "No submissions yet."}}</h2><p>{{tr "Submit your first article for review."}}</p><a class="button" href="/community/contributions?new=1">{{tr "Submit a new article"}}</a></div>{{end}}</div>
+</section>
+{{end}}
+</div>
+{{end}}

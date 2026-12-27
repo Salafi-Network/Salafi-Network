@@ -11,6 +11,76 @@ import (
 	"strings"
 )
 
+func parseCatalogItemFields(r *http.Request) catalogItem {
+	return catalogItem{
+		AuthorScholar:   strings.TrimSpace(r.FormValue("author_scholar")),
+		Slug:            strings.TrimSpace(r.FormValue("slug")),
+		Kind:            r.FormValue("kind"),
+		Topic:           r.FormValue("topic"),
+		Author:          strings.TrimSpace(r.FormValue("author")),
+		Source:          strings.TrimSpace(r.FormValue("source")),
+		Image:           "serene-courtyard.png",
+		Title:           localizedText{strings.TrimSpace(r.FormValue("title_en")), strings.TrimSpace(r.FormValue("title_ar"))},
+		Summary:         localizedText{r.FormValue("summary_en"), r.FormValue("summary_ar")},
+		MetaDescription: localizedText{strings.TrimSpace(r.FormValue("meta_description_en")), strings.TrimSpace(r.FormValue("meta_description_ar"))},
+		Featured:        r.FormValue("featured") == "on",
+		Beginner:        r.FormValue("beginner") == "on",
+	}
+}
+
+func parseArticleSections(r *http.Request) []catalogSection {
+	var sections []catalogSection
+	for i, h := range r.PostForm["heading_en"] {
+		value := func(k string) string {
+			v := r.PostForm[k]
+			if i < len(v) {
+				return v[i]
+			}
+			return ""
+		}
+		if strings.TrimSpace(value("body_en")+value("body_ar")) != "" {
+			sections = append(sections, catalogSection{localizedText{h, value("heading_ar")}, localizedText{value("body_en"), value("body_ar")}})
+		}
+	}
+	return sections
+}
+
+func validateCatalogContent(c *Community, item *catalogItem) error {
+	if strings.TrimSpace(item.Title.EN) == "" && strings.TrimSpace(item.Title.AR) == "" {
+		return errors.New("Add a title in your chosen language.")
+	}
+	if len([]rune(item.Title.EN)) > 200 || len([]rune(item.Title.AR)) > 200 {
+		return errors.New("Keep each title under 200 characters.")
+	}
+	if len([]rune(item.MetaDescription.EN)) > 200 || len([]rune(item.MetaDescription.AR)) > 200 {
+		return errors.New("Keep each SEO description under 200 characters.")
+	}
+	var topicExists int
+	if err := c.db.QueryRow("SELECT count(*) FROM library_topics WHERE slug=?", item.Topic).Scan(&topicExists); err != nil {
+		return err
+	}
+	if topicExists == 0 {
+		return errors.New("Choose a category for this content.")
+	}
+	if item.Source != "" {
+		u, e := url.Parse(item.Source)
+		if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+			return errors.New("Source must be a complete HTTPS URL.")
+		}
+	}
+	return nil
+}
+
+func contentLanguageFor(item catalogItem) string {
+	if item.Title.EN != "" && item.Title.AR != "" {
+		return "both"
+	}
+	if item.Title.AR != "" {
+		return "ar"
+	}
+	return "en"
+}
+
 func initCatalog(db *sql.DB) error {
 	tx, err := db.Begin()
 	if err != nil {
@@ -88,7 +158,7 @@ func (c *Community) manageContent(w http.ResponseWriter, r *http.Request, p *com
 		return nil
 	}
 	if action == "content-save" {
-		item := catalogItem{AuthorScholar: strings.TrimSpace(r.FormValue("author_scholar")), Slug: strings.TrimSpace(r.FormValue("slug")), Kind: r.FormValue("kind"), Topic: r.FormValue("topic"), Author: strings.TrimSpace(r.FormValue("author")), Source: strings.TrimSpace(r.FormValue("source")), Image: "serene-courtyard.png", Title: localizedText{strings.TrimSpace(r.FormValue("title_en")), strings.TrimSpace(r.FormValue("title_ar"))}, Summary: localizedText{r.FormValue("summary_en"), r.FormValue("summary_ar")}, MetaDescription: localizedText{strings.TrimSpace(r.FormValue("meta_description_en")), strings.TrimSpace(r.FormValue("meta_description_ar"))}, Featured: r.FormValue("featured") == "on", Beginner: r.FormValue("beginner") == "on"}
+		item := parseCatalogItemFields(r)
 
 		defer func() {
 			p.Editor = item
@@ -134,18 +204,7 @@ func (c *Community) manageContent(w http.ResponseWriter, r *http.Request, p *com
 			}
 		}
 
-		for i, h := range r.PostForm["heading_en"] {
-			value := func(k string) string {
-				v := r.PostForm[k]
-				if i < len(v) {
-					return v[i]
-				}
-				return ""
-			}
-			if strings.TrimSpace(value("body_en")+value("body_ar")) != "" {
-				item.Sections = append(item.Sections, catalogSection{localizedText{h, value("heading_ar")}, localizedText{value("body_en"), value("body_ar")}})
-			}
-		}
+		item.Sections = parseArticleSections(r)
 		for i, t := range r.PostForm["step_en"] {
 			value := func(k string) string {
 				v := r.PostForm[k]
@@ -188,21 +247,8 @@ func (c *Community) manageContent(w http.ResponseWriter, r *http.Request, p *com
 
 			item.Steps = append(item.Steps, catalogStep{localizedText{t, titleAR}, localizedText{value("step_body_en"), value("step_body_ar")}, href})
 		}
-		if strings.TrimSpace(item.Title.EN) == "" && strings.TrimSpace(item.Title.AR) == "" {
-			return errors.New("Add a title in your chosen language.")
-		}
-		if len([]rune(item.Title.EN)) > 200 || len([]rune(item.Title.AR)) > 200 {
-			return errors.New("Keep each title under 200 characters.")
-		}
-		if len([]rune(item.MetaDescription.EN)) > 200 || len([]rune(item.MetaDescription.AR)) > 200 {
-			return errors.New("Keep each SEO description under 200 characters.")
-		}
-		var topicExists int
-		if err := c.db.QueryRow("SELECT count(*) FROM library_topics WHERE slug=?", item.Topic).Scan(&topicExists); err != nil {
+		if err := validateCatalogContent(c, &item); err != nil {
 			return err
-		}
-		if topicExists == 0 {
-			return errors.New("Choose a category for this content.")
 		}
 		if item.Slug == "" {
 			item.Slug = r.FormValue("original")
@@ -214,12 +260,6 @@ func (c *Community) manageContent(w http.ResponseWriter, r *http.Request, p *com
 			return errors.New("Unable to save this item. Please reopen the editor.")
 		}
 
-		if item.Source != "" {
-			u, e := url.Parse(item.Source)
-			if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-				return errors.New("Source must be a complete HTTPS URL.")
-			}
-		}
 		if original := r.FormValue("original"); original != "" {
 			var raw string
 			if err := c.db.QueryRow("SELECT payload FROM library WHERE slug=?", original).Scan(&raw); err != nil {
@@ -351,7 +391,7 @@ func (c *Community) manageContent(w http.ResponseWriter, r *http.Request, p *com
 			if err != nil {
 				return err
 			}
-			for _, q := range []string{"UPDATE topics SET member_id=(SELECT id FROM members WHERE name='deleted_member') WHERE member_id=?", "UPDATE replies SET member_id=(SELECT id FROM members WHERE name='deleted_member') WHERE member_id=?", "DELETE FROM sessions WHERE member_id=?", "DELETE FROM profiles WHERE member_id=?", "DELETE FROM members WHERE id=?"} {
+			for _, q := range []string{"UPDATE topics SET member_id=(SELECT id FROM members WHERE name='deleted_member') WHERE member_id=?", "UPDATE replies SET member_id=(SELECT id FROM members WHERE name='deleted_member') WHERE member_id=?", "DELETE FROM content_submissions WHERE member_id=?", "DELETE FROM sessions WHERE member_id=?", "DELETE FROM profiles WHERE member_id=?", "DELETE FROM members WHERE id=?"} {
 				if _, err = tx.Exec(q, id); err != nil {
 					return err
 				}

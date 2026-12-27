@@ -56,9 +56,11 @@ type communityPage struct {
 	Page
 	LanguageSwitch                                      string
 	AdminTab, EditorMode, ContentLanguage, OriginalSlug string
-	AdminSaved                                          bool
+	AdminSaved, Saved                                   bool
 	Editor                                              catalogItem
 	LibraryTopics                                       []catalogTopic
+	SubmissionID                                        int64
+	Submissions                                         []contentSubmission
 
 	CatalogItems                             []catalogItem
 	AdminComments                            []profileComment
@@ -128,6 +130,10 @@ func openCommunity(path string) (*Community, error) {
 		return nil, err
 	}
 	if err = initCatalog(db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if err = initSubmissions(db); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -245,6 +251,9 @@ func (c *Community) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if p.View == "/admin" && p.User != nil && p.User.Admin {
 			limit = 262144
 		}
+		if p.View == "/contributions" && p.User != nil {
+			limit = 524288
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		if err = r.ParseForm(); err != nil {
 			http.Error(w, "Form is too large", 400)
@@ -306,6 +315,9 @@ func (c *Community) post(w http.ResponseWriter, r *http.Request, p *communityPag
 	if strings.HasPrefix(p.View, "/u/") {
 		return c.saveProfile(w, r, p)
 	}
+	if p.View == "/contributions" {
+		return c.saveSubmission(w, r, p)
+	}
 	if p.View == "/admin" && get("action") != "" {
 		return c.adminAction(w, r, p)
 	}
@@ -350,6 +362,9 @@ func (c *Community) post(w http.ResponseWriter, r *http.Request, p *communityPag
 		c.cookie(w, "sn_csrf", token(), 86400)
 		if r.URL.Query().Get("next") == "admin" && localAdminRequest(r) {
 			redirect = "/community/admin"
+		}
+		if r.URL.Query().Get("next") == "contributions" {
+			redirect = "/community/contributions"
 		}
 	case "/logout":
 		if s, err := r.Cookie("sn_session"); err == nil {
@@ -459,6 +474,8 @@ func (c *Community) load(r *http.Request, p *communityPage) error {
 	switch {
 	case strings.HasPrefix(p.View, "/u/"):
 		return c.loadProfile(r, p)
+	case p.View == "/contributions":
+		return c.loadContributions(r, p)
 	case p.View == "/admin":
 		return c.loadAdmin(r, p)
 	case p.View == "":

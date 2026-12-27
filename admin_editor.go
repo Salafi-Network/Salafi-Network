@@ -53,10 +53,21 @@ func automaticSlug(title, kind string) string {
 }
 func adminTab(s string) string {
 	switch s {
-	case "learning", "categories", "members", "discussions", "comments":
+	case "learning", "submissions", "categories", "members", "discussions", "comments":
 		return s
 	}
 	return "articles"
+}
+func (p communityPage) LibraryTopicName(slug string) string {
+	for _, t := range p.LibraryTopics {
+		if t.Slug == slug {
+			if t.Label.EN != "" {
+				return t.Label.EN
+			}
+			return t.Label.AR
+		}
+	}
+	return slug
 }
 func (i catalogItem) AdminTitle() string {
 	if i.Title.EN != "" {
@@ -104,13 +115,7 @@ func (c *Community) prepareEditor(r *http.Request, p *communityPage) error {
 			}
 			p.OriginalSlug = slug
 			p.EditorMode = "edit"
-			p.ContentLanguage = "en"
-			if p.Editor.Title.AR != "" {
-				p.ContentLanguage = "ar"
-			}
-			if p.Editor.Title.EN != "" && p.Editor.Title.AR != "" {
-				p.ContentLanguage = "both"
-			}
+			p.ContentLanguage = contentLanguageFor(p.Editor)
 		}
 	}
 	if p.EditorMode != "" {

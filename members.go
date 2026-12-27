@@ -103,6 +103,12 @@ func (c *Community) loadAdmin(r *http.Request, p *communityPage) error {
 	if err != nil {
 		return err
 	}
+	if p.AdminTab == "submissions" {
+		p.Submissions, err = c.adminSubmissions()
+		if err != nil {
+			return err
+		}
+	}
 	cr, err := c.db.Query("SELECT r.id,r.topic_id,t.title,r.body,r.created FROM replies r JOIN topics t ON t.id=r.topic_id ORDER BY r.id DESC LIMIT 200")
 	if err != nil {
 		return err
@@ -160,6 +166,9 @@ func (c *Community) adminAction(w http.ResponseWriter, r *http.Request, p *commu
 	}
 	if strings.HasPrefix(r.PostForm.Get("action"), "content-") || strings.HasPrefix(r.PostForm.Get("action"), "delete-") {
 		return c.manageContent(w, r, p)
+	}
+	if strings.HasPrefix(r.PostForm.Get("action"), "submission-") {
+		return c.manageSubmission(w, r, p)
 	}
 	id, err := strconv.ParseInt(r.PostForm.Get("id"), 10, 64)
 	if err != nil || id <= 0 {
